@@ -1007,3 +1007,444 @@ The following rules are mandatory.
 7. Modules must never bypass Kernel services to access infrastructure directly.
 
 8. All future platform capabilities should integrate through the Kernel rather than creating parallel infrastructure.
+
+# Section 4 — Module Architecture
+
+## 33. Purpose
+
+Modules are the primary units of business functionality within Blaze Platform.
+
+Each module represents a distinct business domain and is responsible for implementing all functionality related to that domain.
+
+Examples include:
+
+* Alliance
+* Recruitment
+* Economy
+* Military
+* Community
+* Intelligence
+* AI
+
+Every feature in Blaze belongs to exactly one module.
+
+---
+
+# 34. Design Principles
+
+Modules must satisfy the following principles.
+
+### Single Responsibility
+
+A module owns one business domain.
+
+It should not contain unrelated functionality.
+
+---
+
+### High Cohesion
+
+Everything inside a module should work together toward the same purpose.
+
+---
+
+### Low Coupling
+
+Modules should minimise direct dependencies on one another.
+
+Communication should favour services and events over internal implementation access.
+
+---
+
+### Encapsulation
+
+A module owns its internal implementation.
+
+Other modules should interact only through documented public interfaces.
+
+---
+
+### Independence
+
+Modules should be testable in isolation.
+
+---
+
+# 35. Standard Module Structure
+
+Every module follows the same directory layout.
+
+```text
+modules/
+└── economy/
+    ├── commands/
+    ├── controllers/
+    ├── services/
+    ├── repositories/
+    ├── events/
+    ├── dto/
+    ├── validators/
+    ├── permissions/
+    ├── types/
+    ├── constants/
+    ├── config/
+    ├── tests/
+    ├── module.ts
+    └── README.md
+```
+
+No module may introduce its own folder conventions without architectural approval.
+
+---
+
+# 36. Module Manifest
+
+Every module must expose a single manifest file.
+
+Example:
+
+```text
+module.ts
+```
+
+The manifest acts as the module's registration point.
+
+It defines:
+
+* Module Name
+* Version
+* Description
+* Dependencies
+* Services
+* Controllers
+* Commands
+* Event Subscribers
+* Event Publishers
+* Scheduled Jobs
+* Permissions
+
+The Kernel reads this manifest during application startup.
+
+---
+
+# 37. Module Lifecycle
+
+Every module participates in the application lifecycle.
+
+```text
+Application Start
+        │
+        ▼
+Kernel
+        │
+        ▼
+Load Module
+        │
+        ▼
+Register Services
+        │
+        ▼
+Register Commands
+        │
+        ▼
+Register Events
+        │
+        ▼
+Ready
+```
+
+Modules should not perform expensive work during registration.
+
+Initialization should remain lightweight.
+
+---
+
+# 38. Module Communication
+
+Modules communicate using one of three approved methods.
+
+## Service Calls
+
+Used for synchronous operations.
+
+Example:
+
+```text
+Military Module
+        │
+        ▼
+MemberService
+```
+
+---
+
+## Events
+
+Used when multiple modules may react.
+
+Example:
+
+```text
+Grant Approved
+        │
+        ▼
+Event Bus
+        │
+ ┌──────┼────────┐
+ ▼      ▼        ▼
+Audit Notification Analytics
+```
+
+---
+
+## Shared Kernel Services
+
+Modules may use shared infrastructure provided by the Kernel.
+
+Examples:
+
+* Logger
+* Cache
+* Scheduler
+* Configuration
+* Search
+* Notification
+
+Modules must not create duplicate implementations of these services.
+
+---
+
+# 39. Module Dependencies
+
+Dependencies must remain explicit.
+
+Example:
+
+```text
+Recruitment
+      │
+      ▼
+Member Module
+```
+
+is acceptable if Recruitment requires verified member information.
+
+However:
+
+```text
+Recruitment
+      │
+      ▼
+Military
+      │
+      ▼
+Economy
+      │
+      ▼
+Recruitment
+```
+
+creates a circular dependency and is prohibited.
+
+---
+
+# 40. Public Interfaces
+
+Every module should expose only its public interface.
+
+Example:
+
+```text
+Economy Module
+
+Public
+
+GrantService
+
+TaxService
+
+LoanService
+```
+
+Internal repositories, validators, and helper classes remain private to the module.
+
+Other modules must not access private implementation details.
+
+---
+
+# 41. Module Ownership
+
+Every business capability belongs to exactly one owning module.
+
+Examples:
+
+| Capability          | Owner       |
+| ------------------- | ----------- |
+| Grants              | Economy     |
+| Taxes               | Economy     |
+| Member Verification | Alliance    |
+| Applications        | Recruitment |
+| War Planning        | Military    |
+| Events              | Community   |
+| Notifications       | Kernel      |
+
+If another module requires the capability, it must use the owner's public interface.
+
+---
+
+# 42. Module Configuration
+
+Modules may define configuration values specific to their domain.
+
+Examples:
+
+Economy
+
+* Grant limits
+* Loan settings
+
+Military
+
+* Alert thresholds
+* Readiness requirements
+
+Community
+
+* Giveaway duration
+* Event defaults
+
+Configuration should be loaded through the Kernel rather than directly from environment variables.
+
+---
+
+# 43. Scheduled Jobs
+
+Modules may register recurring jobs.
+
+Examples:
+
+Economy
+
+* Grant reminder
+
+Military
+
+* Beige timer refresh
+
+Alliance
+
+* Activity update
+
+Community
+
+* Giveaway expiration
+
+The Scheduler executes jobs on behalf of the owning module.
+
+---
+
+# 44. Permissions
+
+Every permission belongs to one module.
+
+Examples:
+
+Economy
+
+* Economy.Grant.Request
+* Economy.Grant.Approve
+* Economy.Tax.Manage
+
+Military
+
+* Military.War.Assign
+* Military.Intel.View
+
+Community
+
+* Community.Event.Create
+* Community.Giveaway.Manage
+
+Permission names must remain globally unique.
+
+---
+
+# 45. Module Events
+
+Each module documents:
+
+### Published Events
+
+Events produced by the module.
+
+Example:
+
+* GrantApproved
+* LoanCreated
+
+### Subscribed Events
+
+Events consumed by the module.
+
+Example:
+
+* MemberVerified
+* NationUpdated
+
+This makes event relationships explicit.
+
+---
+
+# 46. Documentation Requirements
+
+Every module must contain a README.md describing:
+
+* Purpose
+* Responsibilities
+* Public Services
+* Dependencies
+* Events
+* Permissions
+* Scheduled Jobs
+* Future Enhancements
+
+The README acts as the module's entry point for developers.
+
+---
+
+# 47. Module Acceptance Criteria
+
+A module is considered complete only when:
+
+* Business logic is implemented.
+* Tests pass.
+* Documentation is complete.
+* Events are documented.
+* Permissions are defined.
+* Public interfaces are documented.
+* Logging has been added.
+* Error handling is implemented.
+
+---
+
+# 48. Architectural Rules
+
+The following rules apply to every Blaze module.
+
+1. Every feature belongs to exactly one module.
+
+2. Modules communicate only through approved interfaces.
+
+3. Modules never access another module's private implementation.
+
+4. Circular dependencies are prohibited.
+
+5. Shared functionality belongs in the Kernel or Shared layer, not duplicated across modules.
+
+6. Every module must be independently testable.
+
+7. Every module must expose a manifest.
+
+8. Every module must include developer documentation.
+
+These rules ensure Blaze remains modular, scalable, and maintainable as new functionality is added.
