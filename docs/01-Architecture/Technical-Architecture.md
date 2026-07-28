@@ -234,3 +234,373 @@ This document does not define:
 * User interface behaviour
 
 These topics are documented separately.
+
+# Section 2 — Layered Architecture
+
+## 9. Layered Architecture
+
+Blaze follows a layered architecture to ensure a clear separation between user interfaces, business logic, and infrastructure.
+
+Each layer has a single responsibility and communicates only with permitted layers.
+
+```
+                         Discord
+                            │
+                            ▼
+                   Discord Adapter Layer
+                            │
+                            ▼
+                     Controller Layer
+                            │
+                            ▼
+                   Application Services
+                            │
+                            ▼
+                     Domain Services
+                            │
+                ┌───────────┴───────────┐
+                ▼                       ▼
+          Repository Layer         Event Bus
+                │
+                ▼
+         Infrastructure Layer
+                │
+                ▼
+ PostgreSQL • Redis • External APIs
+```
+
+Business logic always flows downward.
+
+Responses always flow upward.
+
+No layer may bypass another unless explicitly documented.
+
+---
+
+# 10. Layer Responsibilities
+
+## 10.1 Discord Adapter Layer
+
+### Purpose
+
+Acts as Blaze's interface with Discord.
+
+This layer receives Discord interactions and converts them into requests that the application understands.
+
+### Responsibilities
+
+* Register slash commands.
+* Register buttons.
+* Register select menus.
+* Register modals.
+* Receive Discord events.
+* Convert Discord data into DTOs.
+* Send responses back to Discord.
+
+### Must NOT
+
+* Query the database.
+* Implement business logic.
+* Perform permission decisions.
+* Access repositories directly.
+
+---
+
+## 10.2 Controller Layer
+
+### Purpose
+
+Controllers coordinate application requests.
+
+Controllers are responsible for receiving validated input and invoking the appropriate services.
+
+Controllers act as orchestration only.
+
+### Responsibilities
+
+* Validate request structure.
+* Call application services.
+* Return responses.
+* Handle expected failures.
+
+### Must NOT
+
+* Write SQL.
+* Access Prisma directly.
+* Implement business rules.
+* Emit Discord messages directly.
+
+Controllers should remain intentionally small.
+
+---
+
+## 10.3 Application Service Layer
+
+### Purpose
+
+Application Services coordinate complete user actions.
+
+They represent use cases.
+
+Examples:
+
+* Verify Member
+* Approve Grant
+* Assign Mentor
+* Accept Applicant
+
+Application Services may call multiple Domain Services to complete a workflow.
+
+### Responsibilities
+
+* Coordinate workflows.
+* Perform authorisation checks.
+* Begin transactions when required.
+* Emit business events.
+
+### Must NOT
+
+* Know Discord implementation details.
+* Know database implementation details.
+
+---
+
+## 10.4 Domain Service Layer
+
+### Purpose
+
+This is the heart of Blaze.
+
+Domain Services contain business rules.
+
+Examples:
+
+* GrantService
+* MemberService
+* WarService
+* NotificationService
+* EconomyService
+
+### Responsibilities
+
+* Implement business logic.
+* Validate domain rules.
+* Calculate values.
+* Enforce constraints.
+
+### Must NOT
+
+* Send Discord messages.
+* Read environment variables.
+* Use Prisma directly.
+* Perform HTTP requests.
+
+Domain Services should remain independent of infrastructure.
+
+---
+
+## 10.5 Repository Layer
+
+### Purpose
+
+Repositories abstract data persistence.
+
+Every database interaction should pass through a repository.
+
+### Responsibilities
+
+* Read data.
+* Write data.
+* Update records.
+* Delete records where appropriate.
+* Execute queries.
+
+### Must NOT
+
+* Perform business validation.
+* Send notifications.
+* Calculate permissions.
+* Execute workflows.
+
+Repositories are data access objects only.
+
+---
+
+## 10.6 Infrastructure Layer
+
+### Purpose
+
+Provides access to external systems.
+
+Examples include:
+
+* PostgreSQL
+* Redis
+* Politics & War API
+* Discord API
+* Logging
+* Scheduler
+
+### Responsibilities
+
+* Database connections.
+* External API clients.
+* Cache management.
+* Configuration loading.
+* Logging implementation.
+
+### Must NOT
+
+* Contain business rules.
+* Make product decisions.
+
+---
+
+# 11. Dependency Rules
+
+To maintain clean architecture, dependencies are strictly controlled.
+
+```
+Discord
+    │
+    ▼
+Controller
+    │
+    ▼
+Application Service
+    │
+    ▼
+Domain Service
+    │
+    ▼
+Repository
+    │
+    ▼
+Infrastructure
+```
+
+Dependencies must never flow upwards.
+
+Examples:
+
+❌ Repository calling Controller
+
+❌ Infrastructure calling Domain Service
+
+❌ Discord Adapter accessing Repository directly
+
+These patterns are prohibited.
+
+---
+
+# 12. Dependency Inversion
+
+Concrete implementations should depend on interfaces rather than each other.
+
+Example:
+
+```
+MemberService
+        │
+        ▼
+MemberRepository Interface
+        │
+        ▼
+PrismaMemberRepository
+```
+
+This allows implementations to be replaced without modifying business logic.
+
+Benefits include:
+
+* Easier testing.
+* Lower coupling.
+* Future flexibility.
+* Cleaner architecture.
+
+---
+
+# 13. Request Lifecycle
+
+A typical request flows through Blaze as follows.
+
+```
+User
+    │
+    ▼
+Discord Interaction
+    │
+    ▼
+Discord Adapter
+    │
+    ▼
+Controller
+    │
+    ▼
+Application Service
+    │
+    ▼
+Domain Service
+    │
+    ▼
+Repository
+    │
+    ▼
+Database
+```
+
+The response returns through the same layers in reverse order.
+
+---
+
+# 14. Error Flow
+
+Errors should move upward through the architecture.
+
+```
+Repository
+      │
+      ▼
+Domain Service
+      │
+      ▼
+Application Service
+      │
+      ▼
+Global Error Handler
+      │
+      ▼
+Discord Response
+```
+
+Errors must never be swallowed silently.
+
+Unexpected failures should always be:
+
+* Logged.
+* Categorised.
+* Returned as user-friendly messages where appropriate.
+
+---
+
+# 15. Architectural Rules
+
+The following rules are mandatory throughout Blaze.
+
+1. Business logic belongs in Domain Services.
+
+2. Controllers remain thin.
+
+3. Repositories only access data.
+
+4. Infrastructure supports the application but never defines behaviour.
+
+5. Every layer exposes a clear public interface.
+
+6. Layers communicate only through approved boundaries.
+
+7. Cross-module communication should favour events over direct dependencies.
+
+8. No module should depend on Discord-specific types outside the Discord Adapter Layer.
+
+Violating these rules requires explicit architectural review.
