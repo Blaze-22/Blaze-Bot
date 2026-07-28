@@ -604,3 +604,406 @@ The following rules are mandatory throughout Blaze.
 8. No module should depend on Discord-specific types outside the Discord Adapter Layer.
 
 Violating these rules requires explicit architectural review.
+
+# Section 3 — Kernel Architecture
+
+## 16. Purpose
+
+The Kernel is the core runtime of Blaze Platform.
+
+It is responsible for initializing the application, managing shared infrastructure, coordinating modules, and providing platform-wide services.
+
+The Kernel contains no business logic.
+
+Its responsibility is to provide a stable foundation upon which all modules operate.
+
+---
+
+# 17. Design Goals
+
+The Kernel must satisfy the following objectives:
+
+* Provide a single application entry point.
+* Manage the application lifecycle.
+* Load modules automatically.
+* Register shared services.
+* Coordinate startup and shutdown.
+* Ensure consistent configuration across the platform.
+* Remain independent of business modules.
+
+Business modules depend on the Kernel.
+
+The Kernel never depends on business modules.
+
+---
+
+# 18. Kernel Components
+
+The Kernel consists of the following core subsystems.
+
+```text
+Kernel
+│
+├── Bootstrap
+├── Configuration Manager
+├── Logger
+├── Dependency Injection Container
+├── Event Bus
+├── Scheduler
+├── Cache Manager
+├── Database Manager
+├── Module Registry
+├── Health Monitor
+└── Shutdown Manager
+```
+
+Each subsystem has one clearly defined responsibility.
+
+---
+
+# 19. Bootstrap
+
+### Purpose
+
+Bootstrap is responsible for starting Blaze.
+
+It initializes all platform services in the correct order.
+
+Bootstrap is executed only once during application startup.
+
+### Responsibilities
+
+* Load configuration.
+* Initialize logging.
+* Connect infrastructure.
+* Register modules.
+* Start Discord client.
+* Start scheduled jobs.
+* Report startup status.
+
+Bootstrap must fail immediately if a required dependency cannot be initialized.
+
+---
+
+# 20. Configuration Manager
+
+### Purpose
+
+Centralizes application configuration.
+
+Configuration values must never be scattered throughout the codebase.
+
+### Sources
+
+* Environment variables.
+* Configuration files.
+* Runtime defaults.
+
+### Responsibilities
+
+* Validate configuration.
+* Provide typed configuration access.
+* Prevent invalid startup.
+
+Example responsibilities:
+
+* Discord Token
+* Database URL
+* Redis URL
+* API Keys
+* Feature Flags
+* Environment
+
+Configuration should be immutable after startup.
+
+---
+
+# 21. Logger
+
+### Purpose
+
+Provide structured logging throughout Blaze.
+
+Every component should log through the Logger.
+
+Logging implementation must remain replaceable.
+
+### Log Levels
+
+* TRACE
+* DEBUG
+* INFO
+* WARN
+* ERROR
+* FATAL
+
+### Logging Categories
+
+Examples:
+
+* Startup
+* Database
+* Scheduler
+* Economy
+* Military
+* Recruitment
+* Security
+* Audit
+
+Every significant operation should generate meaningful logs.
+
+---
+
+# 22. Dependency Injection Container
+
+### Purpose
+
+Manage object creation.
+
+Components should receive dependencies rather than creating them manually.
+
+### Benefits
+
+* Easier testing.
+* Lower coupling.
+* Cleaner architecture.
+* Replaceable implementations.
+
+Example:
+
+Instead of:
+
+```typescript
+const repository = new MemberRepository();
+```
+
+Use constructor injection:
+
+```typescript
+class MemberService {
+    constructor(
+        private readonly repository: MemberRepository
+    ) {}
+}
+```
+
+The container is responsible for creating and wiring dependencies.
+
+---
+
+# 23. Event Bus
+
+### Purpose
+
+Enable asynchronous communication between modules.
+
+Modules should communicate through events whenever direct coupling is unnecessary.
+
+### Examples
+
+* MemberVerified
+* GrantApproved
+* WarDeclared
+* ApplicationAccepted
+* NotificationCreated
+
+Modules publish events.
+
+Interested modules subscribe to those events.
+
+The publisher does not know who receives them.
+
+---
+
+# 24. Scheduler
+
+### Purpose
+
+Execute recurring background tasks.
+
+Examples include:
+
+* Synchronize Politics & War data.
+* Refresh caches.
+* Send reminders.
+* Generate reports.
+* Clean expired data.
+
+Scheduled jobs should execute independently of Discord interactions.
+
+---
+
+# 25. Cache Manager
+
+### Purpose
+
+Provide centralized caching.
+
+Caching strategy should remain consistent across the application.
+
+Typical cache candidates:
+
+* Nation information.
+* Alliance statistics.
+* API responses.
+* Frequently accessed configuration.
+* Search results.
+
+Caching behaviour should be configurable.
+
+---
+
+# 26. Database Manager
+
+### Purpose
+
+Manage database connectivity.
+
+Responsibilities include:
+
+* Connection lifecycle.
+* Health monitoring.
+* Transactions.
+* Migration validation.
+
+Database access must occur through repositories rather than directly from business services.
+
+---
+
+# 27. Module Registry
+
+### Purpose
+
+Track every loaded module.
+
+The registry enables the Kernel to discover available functionality automatically.
+
+Each module registers:
+
+* Commands
+* Controllers
+* Services
+* Events
+* Scheduled Jobs
+* Permissions
+* Configuration
+
+Modules should never register themselves manually outside the Kernel.
+
+---
+
+# 28. Health Monitor
+
+### Purpose
+
+Continuously monitor the health of Blaze.
+
+Health checks include:
+
+* Database connectivity.
+* Redis connectivity.
+* Discord connection.
+* Scheduler status.
+* External API availability.
+
+Health information should be available for diagnostics.
+
+---
+
+# 29. Shutdown Manager
+
+### Purpose
+
+Ensure graceful application shutdown.
+
+Responsibilities:
+
+* Stop scheduled jobs.
+* Close database connections.
+* Flush logs.
+* Disconnect Discord.
+* Release resources.
+
+Unexpected termination should minimize data loss.
+
+---
+
+# 30. Startup Sequence
+
+The Kernel initializes Blaze in a predictable order.
+
+```text
+1. Load Configuration
+        │
+2. Initialize Logger
+        │
+3. Build Dependency Container
+        │
+4. Connect Database
+        │
+5. Connect Redis
+        │
+6. Initialize Event Bus
+        │
+7. Register Modules
+        │
+8. Register Discord Commands
+        │
+9. Start Scheduler
+        │
+10. Connect Discord Client
+        │
+11. Health Check
+        │
+12. Blaze Ready
+```
+
+If any critical stage fails, startup must stop immediately.
+
+Partial initialization is not permitted.
+
+---
+
+# 31. Shutdown Sequence
+
+Application shutdown follows the reverse order of startup.
+
+```text
+Discord Disconnect
+        │
+Stop Scheduler
+        │
+Flush Logs
+        │
+Close Redis
+        │
+Close Database
+        │
+Dispose Services
+        │
+Shutdown Complete
+```
+
+Graceful shutdown helps prevent resource leaks and incomplete operations.
+
+---
+
+# 32. Kernel Rules
+
+The following rules are mandatory.
+
+1. The Kernel must remain independent of business modules.
+
+2. Business modules may depend on Kernel services.
+
+3. No business logic may exist inside the Kernel.
+
+4. Every shared service must be registered through the Dependency Injection Container.
+
+5. Startup order must remain deterministic.
+
+6. Shared infrastructure must be initialized exactly once.
+
+7. Modules must never bypass Kernel services to access infrastructure directly.
+
+8. All future platform capabilities should integrate through the Kernel rather than creating parallel infrastructure.
