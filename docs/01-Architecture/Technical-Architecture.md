@@ -6,6 +6,21 @@
 
 **Last Updated:** July 28, 2026
 
+# Architecture Documents
+
+The overall architecture of Blaze is documented across the following documents:
+
+| Document | Purpose |
+|----------|---------|
+| Technical-Architecture.md | Overall system architecture and layering |
+| Event-System.md | Event bus, events, publishing and subscriptions |
+| Permission-System.md | Roles, permissions and authorisation |
+| Notification-Architecture.md | Notification framework |
+| Search-Architecture.md | Universal search implementation |
+| API-Architecture.md | Internal and external APIs |
+| Database-Architecture.md | Persistence architecture |
+| Security-Architecture.md | Security principles and implementation |
+
 ---
 
 # Section 1 — System Overview
