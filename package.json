@@ -1,0 +1,17 @@
+{
+  "name": "blaze-platform",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.17.0",
+  "description": "Blaze Platform Monorepo",
+  "license": "MIT",
+
+  "scripts": {
+    "dev": "pnpm --filter @blaze/api dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "format": "pnpm -r format",
+    "test": "pnpm -r test",
+    "clean": "pnpm -r clean"
+  }
+}
