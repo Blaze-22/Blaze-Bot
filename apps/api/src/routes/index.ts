@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { healthRouter } from "./health.js";
+import { healthRouter } from "../modules/health/health.routes.js";
 
 export const router = Router();
 

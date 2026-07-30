@@ -1,6 +1,7 @@
 import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
+import { prisma } from "./lib/prisma.js";
 
 const server = app.listen(env.PORT, () => {
   logger.info(
@@ -8,11 +9,15 @@ const server = app.listen(env.PORT, () => {
   );
 });
 
-const shutdown = (signal: string) => {
+const shutdown = async (signal: string) => {
   logger.info(`${signal} received. Shutting down...`);
 
-  server.close(() => {
+  server.close(async () => {
+    await prisma.$disconnect();
+
+    logger.info("Prisma disconnected.");
     logger.info("HTTP server closed.");
+
     process.exit(0);
   });
 };
